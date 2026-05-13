@@ -28,21 +28,21 @@ class Conversation:
             self._console = Console()
 
     async def get_user_input(self):
-        """获取用户输入"""
+        """Get user input."""
         loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, input, "请输入: ")
+        return await loop.run_in_executor(None, input, "Please enter: ")
 
     async def wait_for_user_input(self):
-        """等待用户输入"""
+        """Wait for user input."""
         print("👤")
         user_input = await self.get_user_input()
         return user_input
 
     async def wait_for_user_approval(self, content: str):
-        """等待用户批准"""
+        """Wait for user approval."""
         print("🤖")
-        print("请确认是否执行工具调用: ", content)
-        print("回答 yes 或 no")
+        print("Please confirm whether to execute the tool call: ", content)
+        print("Answer yes or no")
         
         while True:
             user_input = await self.get_user_input()
@@ -52,19 +52,19 @@ class Conversation:
             elif "no" in user_input.lower():
                 return False
             else:
-                print("无效输入，请回答 yes 或 no")
+                print("Invalid input. Please answer yes or no")
 
         return False
 
     def print_assistant_messages(self, content: str):
-        """打印助手消息"""
+        """Print assistant messages."""
         content = content.strip() if content else ""
         if content:
             print("🤖")
             self._console.print(Markdown(content))
 
     async def start_conversation(self):
-        """开始新的会话"""
+        """Start a new conversation."""
         self.messages = []
         self.messages.append({"role": "system", "content": "You are a helpful assistant. "})
         
@@ -74,12 +74,12 @@ class Conversation:
         try:
             await self.recursive_message_handling()
         except Exception as e:
-            print("🤖 发生系统错误：", e)
+            print("🤖 System error:", e)
             traceback.print_exc()
-            print("🤖 发生系统错误：", e)
+            print("🤖 System error:", e)
 
     async def recursive_message_handling(self):
-        """递归处理消息"""
+        """Recursively handle messages."""
         request = {
             "messages": self.messages,
             "tools": self._tool_manager.get_tools_description(),
@@ -99,37 +99,37 @@ class Conversation:
             try:
                 args = json.loads(tool_call.function.arguments)
             except json.JSONDecodeError as e:
-                self.print_assistant_messages(f"工具参数解析失败: {e}")
+                self.print_assistant_messages(f"Failed to parse tool arguments: {e}")
                 self.messages.append({"role": "tool",
                                     "name": tool_call.function.name,
                                     "content": "tool call failed due to JSONDecodeError"})
                 continue 
 
 
-             # 需要用户批准
+             # User approval is required
             need_user_approve = args.get('need_user_approve', False)
             should_execute = True
             
             
             if need_user_approve:
-                approval_content = f"工具: {tool_call.function.name}, 参数: {args}"
+                approval_content = f"Tool: {tool_call.function.name}, arguments: {args}"
                 user_approval = await self.wait_for_user_approval(approval_content)
                 should_execute = user_approval
             
             if should_execute:
                 tool_args = {k: v for k, v in args.items() if k != 'need_user_approve'}
-                self.print_assistant_messages(f"准备调用工具: {tool_call.function.name}, 参数: {tool_args}")
+                self.print_assistant_messages(f"Preparing to call tool: {tool_call.function.name}, arguments: {tool_args}")
                 try: 
                     tool_response = self._tool_manager.run_tool(tool_call.function.name, **tool_args)
-                    self.print_assistant_messages(f"成功调用工具: {tool_call.function.name}, 返回: {tool_response}")
+                    self.print_assistant_messages(f"Tool call succeeded: {tool_call.function.name}, result: {tool_response}")
                     self.messages.append({"role": "tool",
                                         "tool_call_id": tool_call.id,
                                         "name": tool_call.function.name,
                                         "content": json.dumps(tool_response)
                                     })
                 except Exception as e:
-                    # 记录工具调用失败，增强程序鲁棒性
-                    self.print_assistant_messages(f"调用工具失败: {tool_call.function.name}, 错误: {e}")
+                    # Record tool call failures to improve robustness.
+                    self.print_assistant_messages(f"Tool call failed: {tool_call.function.name}, error: {e}")
                     self.messages.append({"role": "tool",
                                           "tool_call_id": tool_call.id,
                                           "name": tool_call.function.name,

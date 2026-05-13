@@ -4,7 +4,7 @@ import json
 import os
 from dotenv import load_dotenv
 
-# 加载环境变量
+# Load environment variables
 load_dotenv()
 
 
@@ -19,21 +19,21 @@ class APIClient:
     
     def __init__(self):
         """
-        单例模式初始化API客户端
+        Initialize the API client as a singleton.
         """
         if not self._initialized:
-            # 从环境变量读取配置
+            # Read configuration from environment variables
             self.api_key = os.getenv("OPENAI_API_KEY")
             self.base_url = os.getenv("OPENAI_BASE_URL")
             self.model = os.getenv("OPENAI_MODEL")
             
-            # 检查必要的环境变量是否存在
+            # Check that required environment variables exist
             if not self.api_key:
-                raise ValueError("OPENAI_API_KEY 环境变量未设置")
+                raise ValueError("OPENAI_API_KEY environment variable is not set")
             if not self.base_url:
-                raise ValueError("OPENAI_BASE_URL 环境变量未设置")
+                raise ValueError("OPENAI_BASE_URL environment variable is not set")
             if not self.model:
-                raise ValueError("OPENAI_MODEL 环境变量未设置")
+                raise ValueError("OPENAI_MODEL environment variable is not set")
             
             self.client = OpenAI(
                 api_key=self.api_key,
@@ -43,30 +43,30 @@ class APIClient:
     
     def get_completion(self, request_params: Dict[str, Any]):
         """
-        发送聊天完成请求并返回消息（非流式）
+        Send a chat completion request and return a message (non-streaming).
         
         Args:
-            request_params: 请求参数字典，包含model, messages等
+            request_params: Request parameters including model, messages, and related fields
             
         Returns:
-            返回AI助手的回复消息对象
+            The AI assistant response message object
         """
         request_params["model"] = self.model
         try:
             response = self.client.chat.completions.create(**request_params)
             return response.choices[0].message
         except Exception as e:
-            raise Exception(f"API请求失败: {str(e)}")
+            raise Exception(f"API request failed: {str(e)}")
     
     def get_completion_stream(self, request_params: Dict[str, Any]) -> Generator[str, None, None]:
         """
-        发送流式聊天完成请求并返回生成器
+        Send a streaming chat completion request and return a generator.
         
         Args:
-            request_params: 请求参数字典，包含model, messages等
+            request_params: Request parameters including model, messages, and related fields
             
         Yields:
-            逐步返回AI助手的回复内容片段
+            Incrementally yields AI assistant response chunks
         """
         request_params["model"] = self.model
         request_params["stream"] = True
@@ -84,11 +84,11 @@ class APIClient:
                     full_content += content_chunk
                     yield content_chunk
                 
-                # 处理工具调用
+                # Handle tool calls
                 if hasattr(chunk.choices[0].delta, 'tool_calls') and chunk.choices[0].delta.tool_calls:
                     for tool_call_delta in chunk.choices[0].delta.tool_calls:
                         if tool_call_delta.index is not None:
-                            # 确保有足够的tool_calls槽位
+                            # Ensure there are enough tool_calls slots
                             while len(tool_calls) <= tool_call_delta.index:
                                 tool_calls.append({
                                     'id': None,
@@ -107,11 +107,11 @@ class APIClient:
                                 if tool_call_delta.function.arguments:
                                     current_tool_call['function']['arguments'] += tool_call_delta.function.arguments
             
-            # 创建符合OpenAI ChatCompletionMessage格式的对象
+            # Create an object compatible with the OpenAI ChatCompletionMessage format
             from openai.types.chat import ChatCompletionMessage, ChatCompletionMessageFunctionToolCall
             from openai.types.chat.chat_completion_message_function_tool_call import Function
             
-            # 转换tool_calls为OpenAI标准格式
+            # Convert tool_calls to the standard OpenAI format
             formatted_tool_calls = None
             if tool_calls and any(tc['id'] for tc in tool_calls):
                 formatted_tool_calls = []
@@ -128,7 +128,7 @@ class APIClient:
                             )
                         )
             
-            # 返回标准的ChatCompletionMessage对象
+            # Return a standard ChatCompletionMessage object
             message = ChatCompletionMessage(
                 content=full_content,
                 role="assistant",
@@ -143,4 +143,4 @@ class APIClient:
             yield message
             
         except Exception as e:
-            raise Exception(f"流式API请求失败: {str(e)}")
+            raise Exception(f"Streaming API request failed: {str(e)}")
