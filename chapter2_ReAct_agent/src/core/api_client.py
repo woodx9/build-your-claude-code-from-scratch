@@ -15,13 +15,13 @@ class APIClient:
     
     def __init__(self):
         """
-        单例模式初始化API客户端，使用环境变量配置
+        Initialize the API client as a singleton using environment variables.
         """
         if not self._initialized:
-            # 加载.env文件
+            # Load the .env file
             load_dotenv()
             
-            # 从环境变量获取配置，如果不存在则抛出错误
+            # Read config from environment variables, raising if any are missing
             self.api_key = self._get_required_env_var("OPENAI_API_KEY")
             self.base_url = self._get_required_env_var("OPENAI_BASE_URL") 
             self.model = self._get_required_env_var("OPENAI_MODEL")
@@ -34,35 +34,35 @@ class APIClient:
     
     def _get_required_env_var(self, var_name: str) -> str:
         """
-        获取必需的环境变量，如果不存在则抛出错误
+        Get a required environment variable or raise an error if it is missing.
         
         Args:
-            var_name: 环境变量名称
+            var_name: Environment variable name
             
         Returns:
-            环境变量的值
+            The environment variable value
             
         Raises:
-            ValueError: 当环境变量不存在或为空时
+            ValueError: When the environment variable is missing or empty
         """
         value = os.getenv(var_name)
         if not value:
-            raise ValueError(f"环境变量 {var_name} 未设置或为空。请检查 .env 文件中的配置。")
+            raise ValueError(f"Environment variable {var_name} is not set or is empty. Please check your .env file.")
         return value
     
     def get_completion(self, request_params: Dict[str, Any]):
         """
-        发送聊天完成请求并返回消息
+        Send a chat completion request and return the message.
         
         Args:
-            request_params: 请求参数字典，包含model, messages等
+            request_params: Request parameters including model, messages, and related fields
             
         Returns:
-            返回AI助手的回复消息对象
+            The AI assistant response message object
         """
         request_params["model"] = self.model
         try:
             response = self.client.chat.completions.create(**request_params)
             return response.choices[0].message
         except Exception as e:
-            raise Exception(f"API请求失败: {str(e)}")
+            raise Exception(f"API request failed: {str(e)}")

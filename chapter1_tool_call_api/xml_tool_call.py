@@ -40,14 +40,14 @@ messages = [
     {"role": "user", "content": prompt}
     ]
 
-# 第一次调用模型，获取自然语言 + XML 工具调用
+# First model call: get natural language plus an XML tool call
 resp_1 = client.chat.completions.create(
     model=MODEL,
     messages=messages,
 )
 
 model_text = resp_1.choices[0].message.content
-print("模型原始输出:\n", model_text)
+print("Raw model output:\n", model_text)
 # OUTPUT
 #  I'll search for books by James Joyce in the Project Gutenberg collection to find his available titles.
 
@@ -55,10 +55,10 @@ print("模型原始输出:\n", model_text)
 #   <search_terms>James Joyce</search_terms>
 # </search_gutenberg_books>
 
-# 用正则提取 <search_gutenberg_books>...</search_gutenberg_books>
+# Extract <search_gutenberg_books>...</search_gutenberg_books> with regex
 xml_match = re.search(r"<search_gutenberg_books>[\s\S]*?</search_gutenberg_books>", model_text)
 if not xml_match:
-    raise ValueError("未找到 <search_gutenberg_books> 标签")
+    raise ValueError("Could not find the <search_gutenberg_books> tag")
 
 xml_str = xml_match.group(0)
 # OUTPUT
@@ -70,11 +70,11 @@ explanation = model_text.replace(xml_str, "").strip()
 # OUTPUT
 # I'll search for books by James Joyce in the Project Gutenberg collection to find his available titles.
 
-# 解析 XML 里的参数
+# Parse arguments from the XML
 root = ET.fromstring(xml_str)
 search_terms = [elem.text for elem in root.findall("search_terms")]
 
-# 工具实现
+# Tool implementation
 def search_gutenberg_books(search_terms):
     search_query = " ".join(search_terms)
     resp = requests.get("https://gutendex.com/books", params={"search": search_query})
@@ -87,10 +87,10 @@ def search_gutenberg_books(search_terms):
         })
     return results
 
-# 调用工具
+# Call the tool
 tool_result = search_gutenberg_books(search_terms)
 
-# 第二次调用，把结果交给模型
+# Second model call: pass the tool result back to the model
 follow_up = f"""
 Here is the JSON result from the tool call:
 
@@ -108,7 +108,7 @@ resp_2 = client.chat.completions.create(
     messages=messages
 )
 
-print("\n最终用户可见回答:\n", resp_2.choices[0].message.content)
+print("\nFinal user-visible answer:\n", resp_2.choices[0].message.content)
 #  I found several James Joyce books available in the Project Gutenberg collection! Here are the titles:
 
 # **Major Works:**

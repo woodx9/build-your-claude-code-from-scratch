@@ -16,54 +16,54 @@ class MockMessage:
     content: str
 
 def test_auto_compression_not_triggered():
-    """测试当不满足压缩条件时，不会触发压缩"""
-    print("测试: 不满足压缩条件时不触发压缩")
+    """Test that compression is not triggered when conditions are not met."""
+    print("Test: compression is not triggered when conditions are not met")
     
     manager = HistoryManager(model_max_tokens=100, compress_threshold=0.8)
     
-    # 添加一些消息
+    # Add some messages
     manager.add_message(MockMessage(Role.SYSTEM, "You are a helpful assistant"))
     manager.add_message(MockMessage(Role.USER, "Hello"))
     manager.add_message(MockMessage(Role.ASSISTANT, "Hi there!"))
     
-    # 创建模拟的token使用量对象
+    # Create a mock token usage object
     class MockTokenUsage:
         def __init__(self, prompt, completion, total):
             self.prompt_tokens = prompt
             self.completion_tokens = completion
             self.total_tokens = total
     
-    # 更新token使用量，但不超过阈值
+    # Update token usage without exceeding the threshold
     manager.update_token_usage(MockTokenUsage(50, 30, 80))  # 80 < 80% of 100*1024
     
     original_length = len(manager.get_current_messages())
     
-    # 执行自动压缩
+    # Run automatic compression
     manager.auto_messages_compression()
     
-    # 验证消息数量没有变化
+    # Verify the number of messages did not change
     assert len(manager.get_current_messages()) == original_length
-    print("✓ 通过: 消息数量未改变")
+    print("✓ Passed: message count did not change")
 
 def test_auto_compression_multiple_sessions():
-    """测试多会话压缩"""
-    print("\n测试: 多会话压缩")
+    """Test multi-session compression."""
+    print("\nTest: multi-session compression")
     
     manager = HistoryManager(model_max_tokens=10, compress_threshold=0.8)
     
-    # 添加系统消息
+    # Add the system message
     manager.add_message(MockMessage(Role.SYSTEM, "You are a helpful assistant"))
     
-    # 第一个会话
+    # First session
     manager.add_message(MockMessage(Role.USER, "First question"))
     manager.add_message(MockMessage(Role.ASSISTANT, "First answer"))
     manager.add_message(MockMessage(Role.TOOL, "Tool response 1"))
     
-    # 第二个会话
+    # Second session
     manager.add_message(MockMessage(Role.USER, "Second question"))
     manager.add_message(MockMessage(Role.ASSISTANT, "Second answer"))
     
-    # 更新token使用量，超过阈值
+    # Update token usage beyond the threshold
     class MockTokenUsage:
         def __init__(self, prompt, completion, total):
             self.prompt_tokens = prompt
@@ -77,7 +77,7 @@ def test_auto_compression_multiple_sessions():
     print(f"Threshold: {manager._compress_threshold * manager._model_max_tokens}")
     print(f"Current usage: {manager.history_token_usage[-1].total_tokens}")
     
-    # 执行自动压缩
+    # Run automatic compression
     manager.auto_messages_compression()
     
     messages = manager.get_current_messages()
@@ -87,28 +87,28 @@ def test_auto_compression_multiple_sessions():
     for i, msg in enumerate(messages):
         print(f"  {i}: {msg.role} - {msg.content}")
     
-    # 验证第一个会话被删除，保留系统消息和第二个会话
+    # Verify the first session was removed while the system message and second session remain
     user_messages = [msg for msg in messages if msg.role == Role.USER and not "compressed" in msg.content.lower()]
     print(f"User messages found: {len(user_messages)}")
-    assert len(user_messages) == 1  # 只剩下第二个用户消息
+    assert len(user_messages) == 1  # Only the second user message remains
     assert user_messages[0].content == "Second question"
     
-    # 验证有压缩通知
+    # Verify a compression notice exists
     compression_notices = [msg for msg in messages if "compressed" in msg.content.lower()]
     assert len(compression_notices) == 1
     
-    print("✓ 通过: 第一个会话被删除，保留了系统消息和最新会话")
+    print("✓ Passed: first session was removed, system message and latest session remain")
 
 def test_auto_compression_single_session():
-    """测试单会话压缩"""
-    print("\n测试: 单会话压缩")
+    """Test single-session compression."""
+    print("\nTest: single-session compression")
     
     manager = HistoryManager(model_max_tokens=10, compress_threshold=0.8)
     
-    # 添加系统消息
+    # Add the system message
     manager.add_message(MockMessage(Role.SYSTEM, "You are a helpful assistant"))
     
-    # 单个会话，多个assistant/tool消息
+    # Single session with multiple assistant/tool messages
     manager.add_message(MockMessage(Role.USER, "Complex question"))
     manager.add_message(MockMessage(Role.ASSISTANT, "First response"))
     manager.add_message(MockMessage(Role.TOOL, "Tool call 1"))
@@ -116,7 +116,7 @@ def test_auto_compression_single_session():
     manager.add_message(MockMessage(Role.TOOL, "Tool call 2"))
     manager.add_message(MockMessage(Role.ASSISTANT, "Final response"))
     
-    # 更新token使用量，超过阈值
+    # Update token usage beyond the threshold
     class MockTokenUsage:
         def __init__(self, prompt, completion, total):
             self.prompt_tokens = prompt
@@ -127,32 +127,32 @@ def test_auto_compression_single_session():
     
     original_length = len(manager.get_current_messages())
     
-    # 执行自动压缩
+    # Run automatic compression
     manager.auto_messages_compression()
     
     messages = manager.get_current_messages()
     
-    # 验证部分消息被删除
+    # Verify some messages were removed
     assert len(messages) < original_length
     
-    # 验证用户消息保留
+    # Verify the user message remains
     user_messages = [msg for msg in messages if msg.role == Role.USER and not "compressed" in msg.content.lower()]
     assert len(user_messages) == 1
     assert user_messages[0].content == "Complex question"
     
-    # 验证有压缩通知
+    # Verify a compression notice exists
     compression_notices = [msg for msg in messages if "compressed" in msg.content.lower()]
     assert len(compression_notices) == 1
     
-    print("✓ 通过: 部分消息被删除，用户消息和系统消息保留")
+    print("✓ Passed: some messages were removed, user and system messages remain")
 
 def test_token_usage_update():
-    """测试token使用量更新"""
-    print("\n测试: Token使用量更新")
+    """Test token usage updates."""
+    print("\nTest: token usage update")
     
     manager = HistoryManager(model_max_tokens=100)
     
-    # 模拟token使用量对象（类似OpenAI的返回）
+    # Mock a token usage object similar to the OpenAI response
     class MockTokenUsage:
         def __init__(self, prompt, completion, total):
             self.prompt_tokens = prompt
@@ -168,18 +168,18 @@ def test_token_usage_update():
     assert usage.output_tokens == 50
     assert usage.total_tokens == 150
     
-    print("✓ 通过: Token使用量正确更新")
+    print("✓ Passed: token usage updated correctly")
 
 def test_requires_compression_logic():
-    """测试压缩条件判断逻辑"""
-    print("\n测试: 压缩条件判断")
+    """Test compression condition logic."""
+    print("\nTest: compression condition logic")
     
     manager = HistoryManager(model_max_tokens=100, compress_threshold=0.8)
     
-    # 没有token使用记录时
+    # Without any token usage record
     assert not manager._requires_compression()
     
-    # token使用量低于阈值时
+    # When token usage is below the threshold
     class MockTokenUsage:
         def __init__(self, prompt, completion, total):
             self.prompt_tokens = prompt
@@ -189,15 +189,15 @@ def test_requires_compression_logic():
     manager.update_token_usage(MockTokenUsage(30, 20, 50))
     assert not manager._requires_compression()
     
-    # token使用量超过阈值时
+    # When token usage exceeds the threshold
     manager.update_token_usage(MockTokenUsage(100000, 70000, 170000))  # 170000 > 80% of 200*1024
     assert manager._requires_compression()
     
-    print("✓ 通过: 压缩条件判断逻辑正确")
+    print("✓ Passed: compression condition logic is correct")
 
 def run_all_tests():
-    """运行所有测试"""
-    print("开始运行历史压缩测试...\n")
+    """Run all tests."""
+    print("Starting history compression tests...\n")
     
     try:
         test_auto_compression_not_triggered()
@@ -206,9 +206,9 @@ def run_all_tests():
         test_token_usage_update()
         test_requires_compression_logic()
         
-        print("\n🎉 所有测试通过!")
+        print("\nAll tests passed!")
     except Exception as e:
-        print(f"\n❌ 测试失败: {e}")
+        print(f"\nTest failed: {e}")
         traceback.print_exc()
 
 if __name__ == "__main__":
